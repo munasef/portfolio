@@ -1,37 +1,35 @@
-# Procedural Flow & Reveal Shaders: Baking Houdini Sims into Vertex Colors
+# Baking Houdini sims into vertex colors for reveal shaders
 
-In game development, rendering dense runtime fluid simulations for effects like blood filling engraved channels, glowing runic inscriptions, or lava flowing through cracks is prohibitively expensive. 
+Say you want blood filling an engraved channel, runes lighting up, or lava creeping through cracks. Simulating that at runtime is far too expensive for a game.
 
-To achieve high-fidelity, art-directed growth animations under tight runtime budgets, we can pre-calculate the simulation inside Houdini, bake the time-of-arrival data directly into the mesh's vertex colors, and use a custom vertex/pixel shader to drive the reveal in real-time.
+You can run the sim in Houdini instead and store one number per vertex: when the fluid got there. A small shader does the rest.
 
----
+## The idea
 
-## The Concept
+There's no blendshape and no vertex animation texture. You export a static mesh.
 
-Instead of exporting an expensive blendshape animation or a heavy vertex animation texture (VAT), we export a static mesh. 
+Every vertex keeps its arrival time in a vertex color channel, red in this case. The shader compares it with a parameter called `RevealProgress` that runs from 0.0 to 1.0. Anything the fluid has already reached shows up.
 
-Each vertex stores a scalar value in its vertex color (e.g., the Red channel) representing the exact moment in time that the fluid passes over it. In-engine, the shader compares this value against a runtime variable (like `RevealProgress` from 0.0 to 1.0) to dynamically mask and reveal the material.
+## In Houdini
 
----
+### 1. Grow the paths
 
-## Phase 1: Houdini Processing
+**Find Shortest Path** does most of the work here. Scatter start and end points over the surface and let it trace routes along the mesh edges. Add some noise to the edge cost, otherwise the paths look too clean.
 
-### 1. Generating the Flow Network
-To create the channels, we can use a procedural growth setup. The **Find Shortest Path** SOP is perfect for this:
-- Distribute start points (sources) and end points (destinations) across the target geometry.
-- Use a **Find Shortest Path** node to trace pathways along the mesh edges, adding noise to the edge cost to make the growth organic and jagged.
+### 2. Turn the paths into something fluid
 
-### 2. VDB Conversion for Organic Merging
-Curves generated from shortest paths look thin and artificial. To make them look like viscous fluid:
-1. Sweep the curves into geometry using the **Polywire** SOP.
-2. Convert the polywires into a volume using **VDB from Polygons**.
-3. Apply a **VDB Smooth** to melt the intersections together.
-4. Convert back to polygons using **Convert VDB** to create a single, clean organic mesh.
+Raw curves look thin and artificial, so give them some volume:
 
-### 3. Baking the Timeline (The VEX Part)
-As the simulation grows, we capture the frame number at which each vertex is first intersected by the fluid. 
+1. Sweep the curves into geometry with **Polywire**.
+2. Convert that to a volume with **VDB from Polygons**.
+3. Run a **VDB Smooth** to melt the intersections together.
+4. Go back to polygons with **Convert VDB**.
 
-Inside a Solver SOP, we compare the current frame's fluid volume against our static mesh. If a vertex is inside the fluid, we lock in its arrival time:
+You end up with one clean mesh that looks like it flowed there.
+
+### 3. Record the arrival time
+
+In a Solver SOP, compare the static mesh with the fluid on the current frame. The first time a vertex falls inside the threshold, store the frame and leave it alone from then on:
 
 ```c
 // Run inside a Solver Wrangle comparing static mesh (Input 0) to current fluid volume (Input 1)
@@ -43,39 +41,40 @@ if (dist < chf("threshold") && f@reveal_time == 0.0) {
 }
 ```
 
-Once the simulation completes, we map `@reveal_time` into the vertex color attribute `@Cd`:
+When the sim is done, pack the result into `@Cd`:
 
 ```c
-// Map normalized reveal time to Red channel, leaving Green and Blue for other data
-@Cd = set(f@reveal_time, 0.0, 0.0);
+// Red: reveal time. Green: 1 if the fluid ever got here, 0 if not
+float reached = f@reveal_time > 0.0 ? 1.0 : 0.0;
+float t = reached > 0.0 ? f@reveal_time : 1.0;
+@Cd = set(t, reached, 0.0);
 ```
 
----
+Green matters because untouched vertices still have a reveal time of 0. Without it they would show up on the very first frame. Blue is still free if you need it for something else.
 
-## Phase 2: The Engine Shader
+## In the engine
 
-In the game engine (Unreal Material Graph or Unity Shader Graph), the math to compute the reveal is extremely lightweight.
+The shader is a few lines, and it works the same way in an Unreal material or Unity's Shader Graph:
 
 ```hlsl
 // HLSL logic inside the pixel shader
 float revealTime = Input.VertexColor.r;
+float reached = step(0.5, Input.VertexColor.g);
 float progress = RevealProgress; // Scalar parameter driven by Blueprint / script
 
 // Basic cut-off mask
-float mask = step(revealTime, progress);
+float mask = step(revealTime, progress) * reached;
 
 // Optional: Create a glowing leading edge
 float edgeWidth = 0.05;
-float edgeMask = smoothstep(progress - edgeWidth, progress, revealTime) * (1.0 - mask);
+float edgeMask = smoothstep(progress - edgeWidth, progress, revealTime) * mask;
 float3 finalColor = lerp(BaseColor, FluidColor, mask) + (GlowColor * edgeMask * GlowIntensity);
 ```
 
----
+## Why I like it
 
-## Why This Technique Rules
+It's cheap. The mesh never deforms, and the shader only compares a couple of numbers.
 
-- **Extremely Cheap**: The mesh is static (no vertex deformations), and the shader math relies on simple scalar comparisons.
-- **Perfect Control**: You can scrub the animation forward, backward, pause it, or tie it to player actions via a single shader parameter.
-- **Infinite Resolution**: By using bilinear interpolation of vertex colors, the reveal appears smooth and organic even on mid-poly meshes.
+It's also easy to direct. One parameter plays the effect forward, runs it backward, pauses it, or ties it to whatever the player is doing.
 
-By shifting the computational burden of simulation to Houdini's offline solvers and baking the results into static vertex attributes, we can deliver premium, cinematic visual effects at runtime performance.
+The limit is your vertex count. Values are interpolated between vertices, so a mid-poly mesh holds up well, but the edge can only be as detailed as the mesh underneath it.
