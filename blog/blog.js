@@ -20,13 +20,6 @@ function init() {
    NAVIGATION
    ═══════════════════════════════════════ */
 function initNav() {
-  const nav = document.getElementById('nav');
-  if (nav) {
-    window.addEventListener('scroll', () => {
-      nav.classList.toggle('scrolled', window.scrollY > 40);
-    }, { passive: true });
-  }
-
   const toggle = document.getElementById('navToggle');
   const menu   = document.getElementById('navMenu');
   if (toggle && menu) {
@@ -50,29 +43,23 @@ async function loadBlogList() {
     const posts = await res.json();
     
     if (!posts || posts.length === 0) {
-      listEl.innerHTML = '<p class="post-error">No posts found yet.</p>';
+      listEl.innerHTML = '<p class="blog-note">No posts yet.</p>';
       return;
     }
     
+    document.getElementById('postCount').textContent = `${posts.length} posts`;
     listEl.innerHTML = posts.map(post => `
-      <article class="blog-card">
-        <div class="blog-meta">
-          <span>${post.date}</span>
-          <span class="blog-meta-dot"></span>
-          <span>${post.readTime}</span>
+      <a class="post-row" href="post.html?post=${post.slug}">
+        <time>${post.date}</time>
+        <div>
+          <h2>${post.title}</h2>
+          <p>${post.summary}</p>
         </div>
-        <h2 class="blog-card-title">
-          <a href="post.html?post=${post.slug}">${post.title}</a>
-        </h2>
-        <p class="blog-card-summary">${post.summary}</p>
-        <div class="blog-tags">
-          ${(post.tags || []).map(tag => `<span class="blog-tag">${tag}</span>`).join('')}
-        </div>
-      </article>
+      </a>
     `).join('');
   } catch (err) {
     console.error(err);
-    listEl.innerHTML = '<div class="post-error"><h2 class="post-error-title">Error</h2><p>Could not load the writing list. Please try again later.</p></div>';
+    listEl.innerHTML = '<p class="blog-note">The posts could not be loaded. Reload the page to try again.</p>';
   }
 }
 
@@ -118,25 +105,14 @@ async function loadBlogPost() {
       mdText = mdText.replace(/^#\s+.+$/m, '').trim();
     }
     
-    const { title, date, readTime, tags = [] } = postMeta;
+    const { title, date, readTime } = postMeta;
     
     document.title = `${title} — Alexander Jarosch`;
     
     // Build page content
     postContainer.innerHTML = `
-      <header class="post-header">
-        <h1 class="post-title">${title}</h1>
-        <div class="blog-meta">
-          <span>${date}</span>
-          <span class="blog-meta-dot"></span>
-          <span>${readTime}</span>
-        </div>
-        ${tags.length ? `
-          <div class="blog-tags" style="margin-top: 20px;">
-            ${tags.map(tag => `<span class="blog-tag">${tag}</span>`).join('')}
-          </div>
-        ` : ''}
-      </header>
+      <h1 class="post-title">${title}</h1>
+      <p class="post-meta">${date}, ${readTime}</p>
       <div class="post-body">
         ${marked.parse(mdText)}
       </div>
@@ -149,14 +125,8 @@ async function loadBlogPost() {
   } catch (err) {
     console.error(err);
     postContainer.innerHTML = `
-      <div class="post-error">
-        <h2 class="post-error-title">Post Not Found</h2>
-        <p>The writing you are looking for does not exist or has been removed.</p>
-        <a href="index.html" class="blog-back" style="margin-top: 30px;">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transform: rotate(180deg); margin-right: 4px;"><polyline points="9 18 15 12 9 6"/></svg>
-          Back to writing
-        </a>
-      </div>
+      <h1 class="post-title">Post not found</h1>
+      <p class="post-meta">It may have been moved or removed.</p>
     `;
   }
 }
