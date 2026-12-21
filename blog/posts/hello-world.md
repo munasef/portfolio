@@ -34,6 +34,6 @@ if (d < thresh) {
 }
 ```
 
-Put it inside the sim loop so it runs every step. The solver then stops spending time on empty space, and on a big, sprawling explosion that can cut compute time by up to **30-40%**.
+Put it inside the sim loop so it runs every step. Zeroing voxels doesn't save much by itself. The gain comes from the third step: once the stray density is gone, the container can shrink around what's left, and a sparse solve can skip the empty regions.
 
 Start with a low density threshold and bring it up slowly. Too high and it eats the wispy edges of the smoke.

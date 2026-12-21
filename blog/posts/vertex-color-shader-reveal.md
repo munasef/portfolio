@@ -41,14 +41,16 @@ if (dist < chf("threshold") && f@reveal_time == 0.0) {
 }
 ```
 
-When the sim is done, copy `@reveal_time` into `@Cd`:
+When the sim is done, pack the result into `@Cd`:
 
 ```c
-// Map normalized reveal time to Red channel, leaving Green and Blue for other data
-@Cd = set(f@reveal_time, 0.0, 0.0);
+// Red: reveal time. Green: 1 if the fluid ever got here, 0 if not
+float reached = f@reveal_time > 0.0 ? 1.0 : 0.0;
+float t = reached > 0.0 ? f@reveal_time : 1.0;
+@Cd = set(t, reached, 0.0);
 ```
 
-Green and blue are still free if you need them for something else.
+Green matters because untouched vertices still have a reveal time of 0. Without it they would show up on the very first frame. Blue is still free if you need it for something else.
 
 ## In the engine
 
@@ -57,14 +59,15 @@ The shader is a few lines, and it works the same way in an Unreal material or Un
 ```hlsl
 // HLSL logic inside the pixel shader
 float revealTime = Input.VertexColor.r;
+float reached = step(0.5, Input.VertexColor.g);
 float progress = RevealProgress; // Scalar parameter driven by Blueprint / script
 
 // Basic cut-off mask
-float mask = step(revealTime, progress);
+float mask = step(revealTime, progress) * reached;
 
 // Optional: Create a glowing leading edge
 float edgeWidth = 0.05;
-float edgeMask = smoothstep(progress - edgeWidth, progress, revealTime) * (1.0 - mask);
+float edgeMask = smoothstep(progress - edgeWidth, progress, revealTime) * mask;
 float3 finalColor = lerp(BaseColor, FluidColor, mask) + (GlowColor * edgeMask * GlowIntensity);
 ```
 

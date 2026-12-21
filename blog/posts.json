@@ -19,7 +19,7 @@
     "slug": "hello-world",
     "title": "Cleaning up pyro fields with VEX before they hit the solver",
     "date": "June 26, 2026",
-    "summary": "A short wrangle that clears out empty voxels and damps velocity you don't need, so big explosions solve faster.",
+    "summary": "A short wrangle that clears out stray density and damps velocity you don't need, so the container can stay small.",
     "readTime": "1 min read",
     "tags": ["Houdini", "VEX", "VFX"]
   }
