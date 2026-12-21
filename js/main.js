@@ -31,9 +31,7 @@ function makeCard(project, index) {
   card.className = 'project-card';
   card.dataset.index = index;
   card.innerHTML = `
-    ${project.nda
-      ? `<div class="poster poster--nda"><span>${project.type || ''}</span><b>Under<br>NDA</b></div>`
-      : `<div class="poster"><img src="${project.poster}" alt="" loading="lazy" onerror="this.remove()" /></div>`}
+    <div class="poster"><img src="${project.poster}" alt="" loading="lazy" onerror="this.remove()" /></div>
     <p>${project.title}</p>
     <small>${[project.studio, project.year].filter(Boolean).join(', ')}</small>`;
   makeOpenable(card, () => openModal(index));
@@ -47,101 +45,86 @@ function renderProjects() {
 
 
 /* ═══════════════════════════════════════
-   CREDITS TABLE — every project, games first
+   CREDITS — set like film end credits, grouped by STUDIOS
 ═══════════════════════════════════════ */
-const CREDIT_GROUPS = [
-  { label: 'Games',     match: p => (p.tags || []).includes('Games') },
-  { label: 'Film & TV', match: p => !(p.tags || []).includes('Games') },
-];
-
-function renderCredits() {
-  const table = document.getElementById('creditsTable');
-  CREDIT_GROUPS.forEach(group => {
-    const body = document.createElement('tbody');
-    body.innerHTML = `<tr><th class="credit-group" colspan="4" scope="colgroup">${group.label}</th></tr>`;
-    PROJECTS.forEach((p, i) => {
-      if (!group.match(p)) return;
-      const row = document.createElement('tr');
-      row.className = 'credit-row';
-      row.dataset.index = i;
-      row.innerHTML = `<td>${p.year || ''}</td><td>${p.title}</td><td>${p.studio || ''}</td><td class="col-role">${p.role || ''}</td>`;
-      makeOpenable(row, () => openModal(i));
-      body.appendChild(row);
-    });
-    table.appendChild(body);
-  });
-  document.getElementById('creditCount').textContent = `${PROJECTS.length} credits`;
-}
-
-
-/* ═══════════════════════════════════════
-   FILTERS
-═══════════════════════════════════════ */
-function applyFilters() {
-  const active = document.querySelector('#filterBar .filter-btn.active');
-  const filter = active ? active.dataset.filter : 'all';
-  const counts = { featuredGrid: 0, creditsBlock: 0 };
-
-  document.querySelectorAll('.project-card, .credit-row').forEach(el => {
-    const show = filter === 'all' || (PROJECTS[el.dataset.index].tags || []).includes(filter);
-    el.classList.toggle('hidden', !show);
-    if (show) counts[el.classList.contains('project-card') ? 'featuredGrid' : 'creditsBlock']++;
-  });
-
-  for (const id in counts) document.getElementById(id).classList.toggle('hidden', counts[id] === 0);
-  clipCredits();
-}
-
-
-/* Credits list: first CREDITS_PREVIEW visible rows, rest behind a toggle */
-const CREDITS_PREVIEW = 10;
+const STUDIOS_PREVIEW = 3;  // studios shown before "Show all"
+let creditsFilter = 'all';
 let creditsExpanded = false;
 
-function clipCredits() {
-  let n = 0;
-  document.querySelectorAll('.credit-row').forEach(row => {
-    const visible = !row.classList.contains('hidden');
-    if (visible) n++;
-    row.classList.toggle('clipped', visible && !creditsExpanded && n > CREDITS_PREVIEW);
+function renderCredits() {
+  const root = document.getElementById('credits');
+  const groups = [...STUDIOS, { name: 'Other credits', dates: '' }].map(s => ({ ...s, rows: [] }));
+  PROJECTS.forEach((p, i) => {
+    const group = groups.find(g => (p.studio || '').startsWith(g.name)) || groups.at(-1);
+    group.rows.push([p, i]);
   });
-  // A group heading shows only while its group has a row on screen
-  document.querySelectorAll('.credit-group').forEach(th => {
-    const rows = th.closest('tbody').querySelectorAll('.credit-row:not(.hidden):not(.clipped)');
-    th.parentElement.classList.toggle('hidden', rows.length === 0);
+
+  groups.filter(g => g.rows.length).forEach(g => {
+    const section = document.createElement('section');
+    section.className = 'studio';
+    section.innerHTML = `<h3>${g.name}</h3><span class="studio-dates">${g.dates}</span>`;
+    g.rows.forEach(([p, i]) => {
+      const awards = (p.awards || []).map(a => a.split(' — ')[0]).join(', ');
+      const row = document.createElement('button');
+      row.className = 'credit-row';
+      row.dataset.index = i;
+      row.innerHTML = `
+        <span class="credit-role">${p.role || ''}</span>
+        <span class="credit-title">${p.title} <small>${p.year || ''}</small>${awards ? ` <small class="credit-award">${awards}</small>` : ''}</span>`;
+      row.addEventListener('click', () => openModal(i));
+      section.appendChild(row);
+    });
+    root.appendChild(section);
   });
+}
+
+function updateCredits() {
+  let count = 0, studios = 0;
+  document.querySelectorAll('.studio').forEach(section => {
+    let n = 0;
+    section.querySelectorAll('.credit-row').forEach(row => {
+      const show = creditsFilter === 'all' || (PROJECTS[row.dataset.index].tags || []).includes(creditsFilter);
+      row.classList.toggle('hidden', !show);
+      if (show) n++;
+    });
+    if (n) studios++;
+    count += n;
+    section.classList.toggle('hidden', !n || (!creditsExpanded && studios > STUDIOS_PREVIEW));
+  });
+
+  document.getElementById('creditCount').textContent =
+    creditsFilter === 'all' ? `${count} credits` : `${count} of ${PROJECTS.length} credits`;
   const btn = document.getElementById('creditsToggle');
-  btn.classList.toggle('hidden', n <= CREDITS_PREVIEW);
-  btn.textContent = creditsExpanded ? 'Show fewer' : `Show all ${n} credits`;
+  btn.classList.toggle('hidden', studios <= STUDIOS_PREVIEW);
+  btn.setAttribute('aria-expanded', creditsExpanded);
+  btn.textContent = creditsExpanded ? 'Show fewer' : `Show all ${count} credits`;
 }
 
-function initCreditsToggle() {
-  document.getElementById('creditsToggle').addEventListener('click', () => {
-    creditsExpanded = !creditsExpanded;
-    clipCredits();
-    if (!creditsExpanded) document.getElementById('creditsBlock').scrollIntoView({ block: 'start' });
-  });
-  clipCredits();
-}
-
-function initFilters() {
+function initCredits() {
   const bar = document.getElementById('filterBar');
   FILTERS.forEach(f => {
     const btn = document.createElement('button');
-    btn.className      = 'filter-btn' + (f.value === 'all' ? ' active' : '');
-    btn.dataset.filter = f.value;
-    btn.textContent    = f.label;
+    btn.className   = 'filter-btn' + (f.value === creditsFilter ? ' active' : '');
+    btn.textContent = f.label;
+    btn.setAttribute('aria-pressed', f.value === creditsFilter);
+    btn.addEventListener('click', () => {
+      creditsFilter = f.value;
+      bar.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-pressed', b === btn);
+      });
+      updateCredits();
+    });
     bar.appendChild(btn);
   });
 
-  bar.addEventListener('click', e => {
-    const btn = e.target.closest('.filter-btn');
-    if (!btn) return;
-    bar.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
-    applyFilters();
+  document.getElementById('creditsToggle').addEventListener('click', () => {
+    creditsExpanded = !creditsExpanded;
+    updateCredits();
+    if (!creditsExpanded) bar.scrollIntoView({ block: 'start' });
   });
+  updateCredits();
 }
-
-
 
 
 /* ═══════════════════════════════════════
@@ -363,14 +346,13 @@ function initPhotoLightbox() {
 
 
 /* ═══════════════════════════════════════
-   PHOTOS — "Show all" expands the grid
+   PHOTOS — one row, "Show all" opens the rest
 ═══════════════════════════════════════ */
-function initPhotoVeil() {
-  const wrapper = document.getElementById('photoWrapper');
+function initPhotoToggle() {
   const btn = document.getElementById('showAllPhotosBtn');
-  if (!wrapper || !btn) return;
+  btn.textContent = `Show all ${PHOTOS.length} photos`;
   btn.addEventListener('click', () => {
-    wrapper.classList.remove('collapsed');
+    document.getElementById('photoGrid').classList.remove('collapsed');
     btn.remove();
   });
 }
@@ -418,11 +400,10 @@ function initContactForm() {
 initHeroReel();
 renderProjects();
 renderCredits();
-initFilters();
-initCreditsToggle();
+initCredits();
 initModal();
 initNav();
 renderPhotos();
-initPhotoVeil();
+initPhotoToggle();
 initPhotoLightbox();
 initContactForm();
