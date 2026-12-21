@@ -96,10 +96,12 @@ async function loadBlogPost() {
     const registryRes = await fetch('posts.json?t=' + Date.now());
     if (!registryRes.ok) throw new Error('Failed to load posts registry');
     const posts = await registryRes.json();
+    // Only slugs listed in posts.json: the URL value must never reach fetch or innerHTML
     const postMeta = posts.find(p => p.slug === postSlug);
+    if (!postMeta) throw new Error('Unknown post');
     
     // Fetch the markdown content
-    const mdRes = await fetch(`posts/${postSlug}.md?t=` + Date.now());
+    const mdRes = await fetch(`posts/${postMeta.slug}.md?t=` + Date.now());
     if (!mdRes.ok) {
       throw new Error('Post markdown file not found');
     }
@@ -116,10 +118,7 @@ async function loadBlogPost() {
       mdText = mdText.replace(/^#\s+.+$/m, '').trim();
     }
     
-    const title = postMeta ? postMeta.title : postSlug.replace(/-/g, ' ');
-    const date = postMeta ? postMeta.date : '';
-    const readTime = postMeta ? postMeta.readTime : '';
-    const tags = postMeta ? postMeta.tags : [];
+    const { title, date, readTime, tags = [] } = postMeta;
     
     document.title = `${title} — Alexander Jarosch`;
     
