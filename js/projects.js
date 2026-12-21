@@ -73,7 +73,7 @@ const PROJECTS = [
   },
 
   {
-    title:       "Tomb Raider: Atlantis",
+    title:       "Tomb Raider: Legacy of Atlantis",
     type:        "Games · Cinematics",
     year:        "2025",
     role:        "Lead VFX Artist",
@@ -528,7 +528,7 @@ const PROJECTS = [
     tags:        ["Film"],
     description: "Visual Effects Coordinator on the short film.",
     vimeo:       "",
-    poster:      "assets/posters/asami.jpg",
+    poster:      "",
   },
 
   // ── 2013 ─────────────────────────────────────────────────
