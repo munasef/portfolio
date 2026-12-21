@@ -21,11 +21,9 @@
  *               Recommended: 1280 × 720 px (16:9)
  *               Best source: themoviedb.org → Images → Backdrops
  *  featured     true → shown in the Highlights row (keep it to 6)
- *  nda          true → Highlights card shows an "Under NDA" placeholder
- *               instead of a poster (leave poster "")
  *
  * ═══════════════════════════════════════════════════════════
- *  FILTERS — shown as pill buttons above the project list.
+ *  FILTERS — shown above the credits; they do not affect Highlights.
  *  Add, rename, or remove entries here to change the filter bar.
  *  Use the same strings here that you put in each project's tags[].
  * ═══════════════════════════════════════════════════════════
@@ -36,10 +34,26 @@ const FILTERS = [
   { label: 'Games',       value: 'Games'        },
   { label: 'Film',        value: 'Film'         },
   { label: 'TV',          value: 'TV'           },
-  { label: 'Destruction', value: 'Destruction'  },
-  { label: 'Fluids',      value: 'Fluids'       },
-  { label: 'Pyro',        value: 'Pyro'         },
-  { label: 'Niagara',     value: 'Niagara'      },
+];
+
+
+/*
+ * ═══════════════════════════════════════════════════════════
+ *  STUDIOS — headings in the credits, top to bottom.
+ *  A project joins the first entry its studio starts with.
+ *  Anything unmatched goes under "Other credits".
+ *  dates = when you worked there; leave "" to show none.
+ * ═══════════════════════════════════════════════════════════
+ */
+
+const STUDIOS = [
+  { name: 'Eidos-Montréal', dates: '2024 – now'  },
+  { name: 'Weta FX',        dates: '2022 – 2024' },
+  { name: 'DNEG',           dates: '2019 – 2022' },
+  { name: 'Cinesite',       dates: ''            },
+  { name: 'MPC',            dates: ''            },
+  { name: 'RISE',           dates: ''            },
+  { name: 'Chimney',        dates: ''            },
 ];
 
 
@@ -63,13 +77,25 @@ const PROJECTS = [
     role:        "Lead VFX Artist (Cinematics)",
     studio:      "Eidos-Montréal",
     tools:       "Houdini · Unreal Engine 5 · Niagara",
-    featured:    true,
-    nda:         true,
     tags:        ["Games", "Destruction", "Niagara"],
     description: "Leading cinematic VFX on an unannounced AAA title. Heavy use of Houdini RBD destruction baked to vertex animation textures, Niagara Data Channels, and a weather effects system. Working across cinematic and gameplay VFX alongside an external partner studio.",
     vimeo:       "",
     youtube:     "",
     poster:      "",
+  },
+
+  {
+    title:       "Fable",
+    type:        "Games · Cinematics",
+    year:        "2026",
+    role:        "Lead VFX Artist",
+    studio:      "Eidos-Montréal",
+    tools:       "Houdini · ForzaTech · PopcornFX",
+    featured:    true,
+    tags:        ["Games"],
+    description: "Lead of the cinematics VFX team at Eidos-Montréal for Xbox's Fable reboot. Built the FX pipeline — custom Houdini import/export workflow into ForzaTech. Led hero destruction work while supervising a team of two.",
+    youtube:     "w6TJTHdgmts",
+    poster:      "assets/posters/fable.jpg",
   },
 
   {
@@ -85,20 +111,6 @@ const PROJECTS = [
     vimeo:       "",
     youtube:     "jZj4vWjzGas",
     poster:      "assets/posters/tomb-raider-atlantis.jpg",
-  },
-
-  {
-    title:       "Fable",
-    type:        "Games · Cinematics",
-    year:        "2026",
-    role:        "Lead VFX Artist",
-    studio:      "Eidos-Montréal",
-    tools:       "Houdini · ForzaTech · PopcornFX",
-    featured:    true,
-    tags:        ["Games"],
-    description: "Lead of the cinematics VFX team at Eidos-Montréal for Xbox's Fable reboot. Built the FX pipeline — custom Houdini import/export workflow into ForzaTech. Led hero destruction work while supervising a team of two.",
-    youtube:     "w6TJTHdgmts",
-    poster:      "assets/posters/fable.jpg",
   },
 
   // ── 2024 ─────────────────────────────────────────────────
@@ -173,6 +185,7 @@ const PROJECTS = [
     studio:      "Weta FX",
     tools:       "Houdini · Nuke",
     awards:      ["Emmy Award — Outstanding Special Visual Effects"],
+    featured:    true,
     tags:        ["TV"],
     description: "Senior FX TD at Weta FX on one episode of HBO's adaptation. RBD and volumetric work on a zombie emergence sequence.",
     vimeo:       "",
@@ -463,11 +476,11 @@ const PROJECTS = [
     title:       "Captain America: Civil War",
     type:        "Film · VFX",
     year:        "2016",
-    role:        "Stereo Prep Artist",
+    role:        "Compositor",
     studio:      "RISE Visual Effects Studios",
     tools:       "Nuke",
     tags:        ["Film"],
-    description: "Stereo Prep Artist at RISE on the Russo Brothers' landmark Marvel ensemble. Stereo conversion contributions to the film's action-packed theatrical release.",
+    description: "Compositor at RISE on the Russo Brothers' Marvel ensemble.",
     vimeo:       "",
     youtube:     "43NWzay3W4s",
     poster:      "assets/posters/captain-america-civil-war.jpg",

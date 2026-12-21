@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=2.0.0" />
+  <link rel="stylesheet" href="css/style.css?v=2.1.1" />
 
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MXQ8XE7NEF"></script>
@@ -55,7 +55,9 @@
 
   <!-- HERO -->
   <header class="hero" id="hero">
-    <div class="hero-media">
+    <div class="hero-media" id="heroMedia">
+      <!-- Still shows until the reel plays, and stays if Vimeo is blocked or motion is reduced -->
+      <img src="assets/reel-still.jpg" alt="" />
       <!-- src is set by main.js unless the visitor prefers reduced motion -->
       <iframe
         data-src="https://player.vimeo.com/video/902276602?background=1&muted=1&autoplay=1&loop=1&byline=0&title=0"
@@ -66,10 +68,8 @@
         title=""
       ></iframe>
     </div>
-    <img id="heroStill" class="hero-still" src="assets/banner.jpg" alt="" />
-
     <div class="hero-content pad">
-      <h1 class="hero-name">Alexander<br>Jarosch</h1>
+      <h1 class="hero-name">Alexander <br>Jarosch</h1>
       <div class="hero-facts">
         <span><b>Role</b>Lead VFX Artist</span>
         <span><b>Focus</b>Simulation, destruction, pipeline</span>
@@ -85,23 +85,16 @@
   <section class="section pad" id="projects">
     <div class="section-head">
       <h2>Selected work</h2>
-      <span id="creditCount"></span>
+      <span id="creditCount" aria-live="polite"></span>
     </div>
-
-    <div class="filters" id="filterBar"></div>
 
     <!-- Highlights: mark featured:true in projects.js -->
     <div class="highlights" id="featuredGrid"></div>
 
-    <div class="credits-block" id="creditsBlock">
-      <!-- rows grouped Games / Film & TV by main.js -->
-      <table class="credits" id="creditsTable">
-        <thead>
-          <tr><th>Year</th><th>Title</th><th>Studio</th><th class="col-role">Role</th></tr>
-        </thead>
-      </table>
-      <button class="text-link" id="creditsToggle" aria-controls="creditsTable"></button>
-    </div>
+    <!-- Filters apply to the credits only -->
+    <div class="filters" id="filterBar"></div>
+    <div class="credits" id="credits"></div>
+    <button class="text-link" id="creditsToggle" aria-controls="credits"></button>
   </section>
 
 
@@ -118,27 +111,16 @@
       </div>
       <div class="about-content">
         <!-- Edit your bio here -->
-        <p class="about-bio">I bring film-grade simulation into game engines. Lead VFX Artist at Eidos-Montréal on Fable and Tomb Raider, after ten years of feature VFX at Weta FX and DNEG. Houdini at heart, Niagara by trade. Based in Montréal.</p>
-        <!-- Edit skills here -->
-        <p class="about-skills">Unreal Engine 5, Niagara, Niagara Data Channels, vertex animation textures, ForzaTech, PopcornFX, Houdini, VEX, Python, fluid simulation, destruction, Nuke, compositing</p>
-        <div class="studios-logos">
-          <img src="assets/logos/weta-fx.svg" alt="Weta FX"        class="studio-logo" />
-          <img src="assets/logos/dneg.svg"    alt="DNEG"           class="studio-logo" />
-          <img src="assets/logos/eidos.svg"   alt="Eidos-Montréal" class="studio-logo" />
-        </div>
+        <p class="about-bio">I lead cinematic VFX at Eidos-Montréal, including Fable and Tomb Raider. Before games I did FX for film, on projects like Dune and Avatar: The Way of Water.</p>
+        <p class="about-text">I started as a compositor in Germany and moved into FX on Doctor Strange in 2016. A Fulbright scholarship brought me to San Francisco, and work later took me to DNEG in Montréal and Weta FX in Wellington.</p>
+        <p class="about-text">Outside work I hike, camp and take photos, sometimes of my dog.</p>
+        <!-- Edit tools here -->
+        <p class="about-text about-tools">Houdini, VEX, Python, Unreal Engine 5, Niagara, PopcornFX, ForzaTech, Nuke</p>
       </div>
-    </div>
-
-    <div class="section-head section-head--sub">
-      <h2>Career</h2>
-      <span>2016 – now</span>
-    </div>
-    <div class="timeline">
-      <div><span class="y">2024 – now</span><b>Eidos-Montréal</b>Lead VFX Artist<span class="place">Canada</span></div>
-      <div><span class="y">2022 – 2024</span><b>Weta FX</b>Senior FX TD<span class="place">New Zealand</span></div>
-      <div><span class="y">2020 – 2022</span><b>DNEG</b>Lead FX TD<span class="place">Canada</span></div>
-      <div><span class="y">2017 – 2018</span><b>Fulbright</b>Academy of Art, San Francisco<span class="place">USA</span></div>
-      <div><span class="y">2016</span><b>Compositor</b>Captain America: Civil War, Doctor Strange<span class="place">Germany</span></div>
+      <figure class="about-award">
+        <img src="assets/photography/oscar-joe-letteri.jpg" alt="Alexander Jarosch and Joe Letteri, each holding an Oscar" loading="lazy" />
+        <figcaption>With Joe Letteri and a pair of Oscars</figcaption>
+      </figure>
     </div>
   </section>
 
@@ -149,10 +131,8 @@
       <h2>Photography</h2>
       <span>Personal</span>
     </div>
-    <div class="photo-wrapper collapsed" id="photoWrapper">
-      <div class="photo-grid" id="photoGrid"></div>
-    </div>
-    <button class="text-link" id="showAllPhotosBtn">Show all</button>
+    <div class="photo-grid collapsed" id="photoGrid"></div>
+    <button class="text-link" id="showAllPhotosBtn"></button>
   </section>
 
 
@@ -218,21 +198,22 @@
     </div>
   </div>
 
-  <script src="js/projects.js"></script>
-  <script src="js/photos.js"></script>
-  <script src="js/main.js?v=2.0.0"></script>
+  <script src="js/projects.js?v=2.1.1"></script>
+  <script src="js/photos.js?v=2.1.0"></script>
+  <script src="js/main.js?v=2.1.0"></script>
   <!-- Vimeo Player API — skip to best part of reel on load -->
   <script src="https://player.vimeo.com/api/player.js"></script>
   <script>
     (function () {
       var iframe = document.getElementById('heroVimeo');
       if (!iframe) return;
+      var REEL_START = 9, REEL_END = 86;  // seconds
       var player = new Vimeo.Player(iframe);
-      player.on('loaded', function () { player.setCurrentTime(9).catch(function(){}); });
+      player.on('loaded', function () { player.setCurrentTime(REEL_START).catch(function(){}); });
+      // The reel opens and closes on title cards: play only the shots between them
       player.on('timeupdate', function (data) {
-        player.getDuration().then(function (dur) {
-          if (data.seconds >= dur - 0.5) player.setCurrentTime(8).catch(function(){});
-        });
+        if (data.seconds >= REEL_END) player.setCurrentTime(REEL_START).catch(function(){});
+        else if (data.seconds >= REEL_START) document.getElementById('heroMedia').classList.add('playing');
       });
     })();
   </script>
