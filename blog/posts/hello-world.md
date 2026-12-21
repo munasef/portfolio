@@ -1,18 +1,18 @@
-# Optimizing Pyro Simulations in Houdini: A VEX-Based Approach
+# Cleaning up pyro fields with VEX before they hit the solver
 
-In high-end film pipelines, simulating large-scale pyrotechnics efficiently is a constant challenge. Standard solver configurations can quickly blow past memory budgets and lead to long iteration times. In this post, we'll explore a custom VEX-based workflow to optimize velocity fields before they hit the solver.
+Big pyro sims eat memory, and the iteration times get painful quickly. One cheap way to claw some of that back is to clean up the fields with a bit of VEX before the solver sees them.
 
-## The Problem: Unnecessary Computation
+## Where the time goes
 
-By default, Houdini solvers process the entire voxel grid, even in areas where the velocity is negligible or density has faded to zero. To optimize simulations, we need to:
+A dense solve works through the whole voxel grid, including the parts where the density has faded out or the velocity is close to nothing. There are three things you can do about that:
 
-1. Prune voxels below a specific density threshold.
-2. Damp velocities in areas where they aren't contributing to the visual look.
-3. Dynamically resize the simulation container to tightly fit the active volume.
+1. Zero out voxels below a density threshold.
+2. Damp the velocity where it isn't adding anything to the look.
+3. Resize the container so it fits tightly around what's left.
 
-## The Solution: A VEX Pre-Processor
+## The wrangle
 
-We can inject a **Volume Wrangle** before the solver to clean up our fields. Here is a simple VEX snippet that prunes low-density voxels and applies a directional velocity falloff:
+The first two fit in one **Volume Wrangle** placed before the solver:
 
 ```c
 // Threshold for pruning
@@ -34,8 +34,6 @@ if (d < thresh) {
 }
 ```
 
-By placing this within the simulation loop, we prevent the solver from calculating physics for empty space, saving up to **30-40%** in compute time for sprawling explosions.
+Put it inside the sim loop so it runs every step. The solver then stops spending time on empty space, and on a big, sprawling explosion that can cut compute time by up to **30-40%**.
 
-## Conclusion
-
-Optimizing simulation inputs is just as important as tuning the solver itself. With custom VEX operators, we can keep the simulation grids sparse and lightweight, leading to faster iterations and cleaner results.
+Start with a low density threshold and bring it up slowly. Too high and it eats the wispy edges of the smoke.
