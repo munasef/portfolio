@@ -162,6 +162,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .about-text { margin-top: 20px; font-size: 17px; max-width: 58ch; }
 .about-tools { font-size: 15px; color: var(--muted); }
 .about-award img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; background: var(--surface); }
+.about-award figure + figure { margin-top: 24px; }
+.about-award figure + figure img { aspect-ratio: auto; }
 .about-award figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
 
 /* ── Photography ─────────────────────────────── */
