@@ -12,13 +12,13 @@ function initHeroReel() {
 }
 
 
-/* Click + Enter/Space opens the project modal */
-function makeOpenable(el, index) {
+/* Click + Enter/Space runs open() */
+function makeOpenable(el, open) {
   el.tabIndex = 0;
   el.setAttribute('role', 'button');
-  el.addEventListener('click', () => openModal(index));
+  el.addEventListener('click', open);
   el.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(index); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
   });
 }
 
@@ -36,7 +36,7 @@ function makeCard(project, index) {
       : `<div class="poster"><img src="${project.poster}" alt="" loading="lazy" onerror="this.remove()" /></div>`}
     <p>${project.title}</p>
     <small>${[project.studio, project.year].filter(Boolean).join(', ')}</small>`;
-  makeOpenable(card, index);
+  makeOpenable(card, () => openModal(index));
   return card;
 }
 
@@ -65,7 +65,7 @@ function renderCredits() {
       row.className = 'credit-row';
       row.dataset.index = i;
       row.innerHTML = `<td>${p.year || ''}</td><td>${p.title}</td><td>${p.studio || ''}</td><td class="col-role">${p.role || ''}</td>`;
-      makeOpenable(row, i);
+      makeOpenable(row, () => openModal(i));
       body.appendChild(row);
     });
     table.appendChild(body);
@@ -150,8 +150,17 @@ function initFilters() {
 const overlay    = document.getElementById('modalOverlay');
 const modalMedia = document.getElementById('modalMedia');
 const modalBody  = document.getElementById('modalBody');
+let clearTimer;  // pending wipe from closeModal; cancelled when a modal opens
+
+/* YouTube serves a 120px grey stub when a video has no maxres thumbnail */
+function thumbFallback(img, id) {
+  if (img.naturalWidth > 120) return;
+  img.onload = img.onerror = null;
+  img.src = `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
+}
 
 function openModal(index) {
+  clearTimeout(clearTimer);
   const p     = PROJECTS[index];
   const modal = document.getElementById('modal');
 
@@ -161,7 +170,7 @@ function openModal(index) {
     const ytUrl = `https://www.youtube.com/watch?v=${p.youtube}`;
     modalMedia.innerHTML = `
       <a class="yt-preview" href="${ytUrl}" target="_blank" rel="noopener" aria-label="Watch trailer on YouTube">
-        <img src="${thumb}" alt="${p.title} trailer" />
+        <img src="${thumb}" alt="${p.title} trailer" onload="thumbFallback(this, '${p.youtube}')" onerror="thumbFallback(this, '${p.youtube}')" />
         <div class="yt-play-btn">
           <svg viewBox="0 0 68 48" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect width="68" height="48" rx="10" fill="rgba(0,0,0,0.65)"/>
@@ -211,10 +220,11 @@ function closeModal() {
   if (lastFocus) lastFocus.focus();
   overlay.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
-  setTimeout(() => { modalMedia.innerHTML = ''; modalBody.innerHTML = ''; }, 260);
+  clearTimer = setTimeout(() => { modalMedia.innerHTML = ''; modalBody.innerHTML = ''; }, 260);
 }
 
 function openShowreel() {
+  clearTimeout(clearTimer);
   const modal = document.getElementById('modal');
   modal.classList.remove('modal--poster');
   modalMedia.innerHTML = `
@@ -293,7 +303,8 @@ function renderPhotos() {
       item.appendChild(cap);
     }
 
-    item.addEventListener('click', () => openPhotoLightbox(i));
+    makeOpenable(item, () => openPhotoLightbox(i));
+    item.setAttribute('aria-label', photo.caption || `Open photo ${i + 1} of ${PHOTOS.length}`);
     grid.appendChild(item);
   });
 }
